@@ -1,0 +1,672 @@
+---
+title: "Employee Attrition and Performance Analysis"
+subtitle: "Econ 148: Analytical and Statistical Packages for Economics I"
+author: "Lim Vincent N. Antonio"
+date: "January 23, 2025"
+
+format:
+  html:
+    css: custom.scss
+    self-contained: true
+    mainfont: arial
+    fontsize: 1em
+    linestretch: 1.5
+    toc: true
+    toc-location: right
+    number-sections: true
+    code-fold: false
+    theme:
+      light: cosmo
+      dark: darkly
+---
+
+## Project overiew
+
+In this project, we will explore employee attrition and performance using the HR Analytics Employee Attrition & Performance dataset. The primary goal is to develop insights into the factors that contribute to employee attrition.
+
+The dataset used for this project provides information about employee demographics, performance metrics, and various satisfaction ratings. By analyzing a range of factors, including demographic data, job satisfaction, work-life balance, and job role, we aim to help businesses identify key areas where they can improve employee retention.
+
+
+## Data wrangling and management
+
+### Libraries {.unnumbered .unlisted}
+
+::: callout-tip
+## Task: Load the necessary libraries
+
+Before we start working on the dataset, we need to load the necessary libraries that will be used for data wrangling, analysis and visualization. Make sure to load the following libraries here. For packages to be installed, you can use the `install.packages` function. There are packages to be installed later on this project, so make sure to install them as needed and load them here.
+:::
+
+```{r}
+#| label: libraries
+# load all your libraries here
+library("tidyverse")
+library(readxl)
+library(broom)
+library(report)
+library(janitor)
+library(dplyr)
+library(DT)
+library(ggplot2)
+library(scales)
+
+```
+
+### Data importation
+
+::: callout-tip
+## Task 2.1. Merging dataset
+
+-   Import the two dataset `Employee.csv` and `PerformanceRating.csv`. Save the `Employee.csv` as `employee_dta` and `PerformanceRating.csv` as `perf_rating_dta`.
+
+-   Merge the two dataset using the `left_join` function from `dplyr`. Use the `EmployeeID` variable as the varible to join by. You may read more information about the `left_join` function [here](https://dplyr.tidyverse.org/reference/mutate-joins.html).
+
+-   Save the merged dataset as `hr_perf_dta` and display the dataset using the `datatable` function from `DT` package.
+:::
+
+```{r}
+
+ # Import employee data
+
+employee_dta <- read.csv(
+"C:/Users/63920/Downloads/Employee.csv",
+stringsAsFactors = FALSE
+)
+
+# Import performance rating data
+
+perf_rating_dta <- read.csv(
+"C:/Users/63920/Downloads/PerformanceRating.csv",
+stringsAsFactors = FALSE
+)
+
+# Merge datasets by EmployeeID
+
+hr_perf_dta <- dplyr::left_join(
+employee_dta,
+perf_rating_dta,
+by = "EmployeeID"
+)
+
+# Display merged dataset
+
+DT::datatable(hr_perf_dta)
+
+
+```
+
+### Data management
+
+::: callout-tip
+## Task 2.2. Standardizing variable names
+
+-   Using the `clean_names` function from `janitor` package, standardize the variable names by using the recommended naming of variables.
+
+-   Save the renamed variables as `hr_perf_dta` to update the dataset.
+:::
+
+```{r}
+
+## clean names using the janitor packages and save as hr_perf_dta
+hr_perf_dta <- hr_perf_dta %>%
+  janitor::clean_names()
+
+## display the renamed hr_perf_dta using datatable function
+DT::datatable(hr_perf_dta)
+
+```
+
+::: callout-tip
+## Task 2.3. Recode data entries
+
+-   Create a new variable `cat_education` wherein `education` is `1` = `No formal education`; `2` = `High school`; `3` = `Bachelor`; `4` = `Masters`; `5` = `Doctorate`. Use the `case_when` function to accomplish this task.
+
+-   Similarly, create new variables `cat_envi_sat`, `cat_job_sat`, and `cat_relation_sat` for `environment_satisfaction`, `job_satisfaction`, and `relationship_satisfaction`, respectively. Re-code the values accordingly as `1` = `Very dissatisfied`; `2` = `Dissatisfied`; `3` = `Neutral`; `4` = `Satisfied`; and `5` = `Very satisfied`.
+
+-   Create new variables `cat_work_life_balance`, `cat_self_rating`, `cat_manager_rating` for `work_life_balance`, `self_rating`, and `manager_rating`, respectively. Re-code accordingly as `1` = `Unacceptable`; `2` = `Needs improvement`; `3` = `Meets expectation`; `4` = `Exceeds expectation`; and `5` = `Above and beyond`.
+
+-   Create a new variable `bi_attrition` by transforming `attrition` variable as a numeric variabe. Re-code accordingly as `No` = `0`, and `Yes` = `1`.
+
+-   Save all the changes in the `hr_perf_dta`. Note that saving the changes with the same name will update the dataset with the new variables created.
+:::
+
+```{r}
+## create cat_education
+
+hr_perf_dta <- hr_perf_dta %>%
+  mutate(
+    cat_education = case_when(
+      education == "No formal education" ~ 1,
+      education == "High school" ~ 2,
+      education == "Bachelor" ~ 3,
+      education == "Masters" ~ 4,
+      education == "Doctorate" ~ 5,
+      TRUE ~ NA_real_
+    )
+  )
+
+## create cat_envi_sat,  cat_job_sat, and cat_relation_sat
+
+hr_perf_dta <- hr_perf_dta %>%
+  mutate(
+    cat_envi_sat = case_when(
+      environment_satisfaction == "Very dissatisfied" ~ 1,
+      environment_satisfaction == "Dissatisfied" ~ 2,
+      environment_satisfaction == "Neutral" ~ 3,
+      environment_satisfaction == "Satisfied" ~ 4,
+      environment_satisfaction == "Very satisfied" ~ 5,
+      TRUE ~ NA_real_
+    ),
+    cat_job_sat = case_when(
+      job_satisfaction == "Very dissatisfied" ~ 1,
+      job_satisfaction == "Dissatisfied" ~ 2,
+      job_satisfaction == "Neutral" ~ 3,
+      job_satisfaction == "Satisfied" ~ 4,
+      job_satisfaction == "Very satisfied" ~ 5,
+      TRUE ~ NA_real_
+    ),
+    cat_relation_sat = case_when(
+      relationship_satisfaction == "Very dissatisfied" ~ 1,
+      relationship_satisfaction == "Dissatisfied" ~ 2,
+      relationship_satisfaction == "Neutral" ~ 3,
+      relationship_satisfaction == "Satisfied" ~ 4,
+      relationship_satisfaction == "Very satisfied" ~ 5,
+      TRUE ~ NA_real_
+    )
+  )
+
+
+## create cat_work_life_balance, cat_self_rating, and cat_manager_rating
+
+
+hr_perf_dta <- hr_perf_dta %>%
+  mutate(
+    cat_work_life_balance = case_when(
+      work_life_balance == "Unacceptable" ~ 1,
+      work_life_balance == "Needs improvement" ~ 2,
+      work_life_balance == "Meets expectation" ~ 3,
+      work_life_balance == "Exceeds expectation" ~ 4,
+      work_life_balance == "Above and beyond" ~ 5,
+      TRUE ~ NA_real_
+    ),
+    cat_self_rating = case_when(
+      self_rating == "Unacceptable" ~ 1,
+      self_rating == "Needs improvement" ~ 2,
+      self_rating == "Meets expectation" ~ 3,
+      self_rating == "Exceeds expectation" ~ 4,
+      self_rating == "Above and beyond" ~ 5,
+      TRUE ~ NA_real_
+    ),
+    cat_manager_rating = case_when(
+      manager_rating == "Unacceptable" ~ 1,
+      manager_rating == "Needs improvement" ~ 2,
+      manager_rating == "Meets expectation" ~ 3,
+      manager_rating == "Exceeds expectation" ~ 4,
+      manager_rating == "Above and beyond" ~ 5,
+      TRUE ~ NA_real_
+    )
+  )
+
+
+## create bi_attrition
+hr_perf_dta <- hr_perf_dta %>%
+  mutate(
+    bi_attrition = case_when(
+      attrition == "No" ~ 0,
+      attrition == "Yes" ~ 1,
+      TRUE ~ NA_real_
+    )
+  )
+
+
+## print the updated hr_perf_dta using datatable function
+
+DT::datatable(hr_perf_dta)
+```
+
+## Exploratory data analysis
+
+### Descriptive statistics of employee attrition
+
+::: callout-tip
+## Task 3.1. Breakdown of attrition by key variables
+
+-   Select the variables `attrition`, `job_role`, `department`, `age`, `salary`, `job_satisfaction`, and `work_life_balance.` Save as `attrition_key_var_dta`.
+
+-   Compute and plot the attrition rate across `job_role`, `department`, and `age`, `salary`, `job_satisfaction`, and `work_life_balance`. To compute for the attrition rate, group the dataset by job role. Afterward, you can use the `count` function to get the frequency of attrition for each job role and then divide it by the total number of observations. Save the computation as `pct_attrition`. Do not forget to ungroup before storing the output. Store the output as `attrition_rate_job_role`.
+
+-   Plot for the attrition rate across `job_role` has been done for you! Study each line of code. You have the freedom to customize your plot accordingly. Show your creativity!
+:::
+
+```{r}
+## selecting attrition key variables and save as `attrition_key_var_dta`
+
+attrition_key_var_dta <- hr_perf_dta %>%
+  select(employee_id, job_role, bi_attrition, work_life_balance, salary, over_time) 
+
+## compute the attrition rate across job_role and save as attrition_rate_job_role
+attrition_rate_job_role <- attrition_key_var_dta %>%
+  group_by(job_role) %>%
+  summarise(
+    total_employees = n(),
+    total_attrition = sum(bi_attrition),
+    attrition_rate = (total_attrition / total_employees) * 100
+  )
+
+
+## print attrition_rate_job_role
+print(attrition_rate_job_role)
+
+```
+
+```{r}
+## Plot the attrition rate
+ggplot(attrition_rate_job_role, aes(x = reorder(job_role, -attrition_rate), y = attrition_rate)) +
+  geom_bar(stat = "identity", fill = "steelblue") +
+  geom_text(aes(label = round(attrition_rate, 1)), vjust = -0.5, size = 4) +
+  labs(
+    title = "Attrition Rate by Job Role",
+    x = "Job Role",
+    y = "Attrition Rate (%)"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+
+
+
+```
+
+### Analysis of compensation and turnover
+
+::: callout-tip
+## Task 3.2. Analyzing compensation and turnover
+
+-   Compare the average monthly income of employees who left the company (`bi_attrition = 1`) and those who stayed (`bi_attrition = 0`). Use the `t.test` function to conduct a t-test and determine if there is a significant difference in average monthly income between the two groups. Save the results in a variable called `attrition_ttest_results`.
+
+-   Install the `report` package and use the `report` function to generate a report of the t-test results.
+
+-   Install the `ggstatsplot` package and use the `ggbetweenstats` function to visualize the distribution of monthly income for employees who left and those who stayed. Make sure to map the `bi_attrition` variable to the `x` argument and the `salary` variable to the `y` argument.
+
+-   Visualize the `salary` variable for employees who left and those who stayed using `geom_histogram` with `geom_freqpoly`. Make sure to facet the plot by the `bi_attrition` variable and apply `alpha` on the histogram plot.
+
+-   Provide recommendations on whether revising compensation policies could be an effective retention strategy.
+:::
+
+```{r}
+## compare the average monthly income of employees who left and those who stayed
+
+
+attrition_ttest_results <- t.test(
+   salary ~ bi_attrition,
+   data = hr_perf_dta
+ )
+ 
+
+## print the results of the t-test
+
+report(attrition_ttest_results)
+
+
+```
+
+
+```{r}
+# create histogram and frequency polygon of salary for employees who left and those who stayed
+
+ ggplot(hr_perf_dta, aes(x = salary)) +
+  geom_histogram(
+    aes(y = after_stat(count)),
+    bins = 30,
+    alpha = 0.6
+  ) +
+  geom_freqpoly(
+    aes(y = after_stat(count)),
+    linewidth = 1
+  ) +
+  facet_wrap(
+    ~ bi_attrition,
+    labeller = labeller(
+      bi_attrition = c(`0` = "Stayed", `1` = "Left")
+    )
+  ) +
+  scale_x_continuous(
+    breaks = scales::pretty_breaks(n = 8),
+    labels = scales::label_number(scale = 1e-3, suffix = "k")
+  ) +
+  labs(
+    title = "Salary Distribution by Attrition Status",
+    x = "Monthly Salary (in thousands)",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+
+```
+
+::: callout-note
+## Discussion:
+
+Provide your discussion here.
+
+The salary distribution shows that both employees who stayed and those who left are concentrated in the lower salary ranges, but attrition is noticeably higher among lower-paid employees. As salary increases, the number of employees declines sharply for both groups, yet the “Stayed” group maintains a longer tail, indicating that higher-earning employees are more likely to remain with the organization. Overall, the pattern suggests that lower salaries are associated with a greater likelihood of leaving, highlighting compensation as a potential factor influencing attrition.
+:::
+
+### Employee satisfaction and performance analysis
+
+::: callout-tip
+## Task 3.3. Analyzing employee satisfaction and performance
+
+-   Analyze the average performance ratings (both `ManagerRating` and `SelfRating`) of employees who left vs. those who stayed. Use the `group_by` and `count` functions to calculate the average performance ratings for each group.
+
+-   Visualize the distribution of `SelfRating` for employees who left and those who stayed using a bar plot. Use the `ggplot` function to create the plot and map the `SelfRating` variable to the `x` argument and the `bi_attrition` variable to the `fill` argument.
+
+-   Similarly, visualize the distribution of `ManagerRating` for employees who left and those who stayed using a bar plot. Make sure to map the `ManagerRating` variable to the `x` argument and the `bi_attrition` variable to the `fill` argument.
+
+-   Create a boxplot of `salary` by `job_satisfaction` and `bi_attrition` to analyze the relationship between salary, job satisfaction, and attrition. Use the `geom_boxplot` function to create the plot and map the `salary` variable to the `x` argument, the `job_satisfaction` variable to the `y` argument, and the `bi_attrition` variable to the `fill` argument. You need to transform the `job_satisfaction` and `bi_attrition` variables into factors before creating the plot or within the `ggplot` function.
+
+-   Discuss the results of the analysis and provide recommendations for HR interventions based on the findings.
+:::
+
+```{r}
+# Analyze the average performance ratings (both ManagerRating and SelfRating) of employees who left vs. those who stayed.
+
+avg_performance_by_attrition <- hr_perf_dta %>%
+   group_by(bi_attrition) %>%
+   summarise(
+     avg_manager_rating = mean(manager_rating, na.rm = TRUE),
+     avg_self_rating    = mean(self_rating, na.rm = TRUE),
+     n_employees        = n()
+   ) %>%
+   ungroup()
+
+ # View the results
+ avg_performance_by_attrition
+
+```
+
+```{r}
+# Visualize the distribution of SelfRating for employees who left and those who stayed using a bar plot.
+
+ggplot(hr_perf_dta, aes(x = self_rating, fill = factor(bi_attrition))) +
+   geom_bar(position = "dodge") +
+   labs(
+     title = "Distribution of Self Ratings by Attrition Status",
+     x = "Self Rating",
+     y = "Count",
+     fill = "Attrition Status"
+   ) +
+   scale_fill_manual(
+     values = c("0" = "steelblue", "1" = "tomato"),
+     labels = c("Stayed", "Left")
+   ) +
+   theme_minimal()
+
+
+```
+
+```{r}
+# Visualize the distribution of ManagerRating for employees who left and those who stayed using a bar plot.
+
+ ggplot(hr_perf_dta, aes(x = factor(manager_rating), fill = factor(bi_attrition))) +
+   geom_bar(position = "dodge") +
+   labs(
+     title = "Distribution of Manager Ratings by Attrition Status",
+     x = "Manager Rating",
+     y = "Number of Employees",
+     fill = "Attrition Status"
+   ) +
+   scale_fill_discrete(
+     labels = c("Stayed", "Left")
+   ) +
+   theme_minimal()
+ 
+
+```
+
+```{r}
+# create a boxplot of salary by job_satisfaction and bi_attrition to analyze the relationship between salary, job satisfaction, and attrition.
+
+
+ggplot(
+   hr_perf_dta,
+   aes(
+     x = factor(job_satisfaction),
+     y = salary,
+     fill = factor(bi_attrition)
+   )
+ ) +
+   geom_boxplot(alpha = 0.7) +
+   labs(
+     title = "Salary Distribution by Job Satisfaction and Attrition Status",
+     x = "Job Satisfaction Level",
+     y = "Monthly Salary",
+     fill = "Attrition Status"
+   ) +
+   scale_fill_discrete(
+     labels = c("Stayed", "Left")
+   ) +
+   scale_y_continuous(labels = comma) +       
+   theme_minimal()
+```
+
+::: callout-note
+## Discussion:
+
+Provide your discussion here.
+
+**Performance Ratings by Attrition Status**
+
+The analysis shows that performance levels are nearly identical between employees who stayed and those who left the organization. Employees who remained recorded an average manager rating of 3.48 and an average self-rating of 3.98, while employees who experienced attrition posted an average manager rating of 3.46 and a slightly higher self-rating of 3.99. The minimal differences across both manager-assessed and self-assessed performance indicate that attrition is not primarily driven by employee performance. This suggests that both high- and average-performing employees are equally likely to leave the organization, implying that factors other than performance—such as compensation, job satisfaction, work-life balance, or career advancement opportunities—may play a more significant role in influencing employee turnover.
+
+**Distribution of Self Ratings by Attrition Status**
+
+This bar graph compares the self-ratings of employees who stayed with those who left the organization. Across all rating levels (3, 4, and 5), the count of employees who stayed is consistently higher than the count of those who left. The stayed group shows relatively similar frequencies across the three rating categories, while the left group also displays a steady pattern but at noticeably lower counts. The parallel trend between the two groups suggests that self-rating alone may not be a strong differentiator of attrition. In other words, employees who left and those who stayed tend to report similar self-evaluation scores, indicating that factors other than self-perceived performance may have played a larger role in their decision to stay or leave.
+
+## Salary Distribution by Job Satisfactiom and Attrition Status
+
+The provided box plot illustrates a clear correlation between lower monthly salaries and higher employee attrition across all job satisfaction levels. In every satisfaction category (ranked 1 through 5), the median salary for employees who **Left** (teal) is consistently lower than the median salary for those who **Stayed** (pink), suggesting that even highly satisfied employees may depart if their compensation is not competitive. Interestingly, the distribution of those who stayed shows a significantly higher volume of "outliers"—high-earning individuals making up to \$500,000—whereas those who left are largely clustered at the lower end of the pay scale with very few high-salary exceptions. Furthermore, the "NA" satisfaction category reveals a unique trend where the median salary is notably lower than in the defined satisfaction levels, yet all recorded data points in that bracket represent employees who stayed, potentially indicating a subset of the workforce whose retention is driven by factors other than documented job fulfillment.
+:::
+
+### Work-life balance and retention strategies
+
+::: callout-tip
+## Task 3.4. Analyzing work-life balance and retention strategies
+
+At this point, you are already well aware of the dataset and the possible factors that contribute to employee attrition. Using your R skills, accomplish the following tasks:
+
+-   Analyze the distribution of WorkLifeBalance ratings for employees who left versus those who stayed.
+
+-   Use visualizations to show the differences.
+
+-   Assess whether employees with poor work-life balance are more likely to leave.
+
+You have the freedom how you will accomplish this task. Be creative and provide insights that will help HR develop effective retention strategies.
+:::
+
+::: callout-tip
+
+## Descriptive analysis: Work-life balance by attrition
+
+WORK-LIFE BALANCE AND ATTRITION
+
+The distribution across the chart indicates that work-life balance serves as a baseline expectation rather than a primary driver of retention, as the "Stayed" and "Left" populations mirror each other closely across all five rating levels. Because the percentage of employees who left is nearly identical to—and in the case of a "5" rating, slightly exceeds—the percentage of those who stayed, it is evident that providing more personal time is not a definitive cure for turnover. This statistical parity suggests that the organization's attrition is likely "neutral" to work-life balance, implying that departing employees are being pulled away by external factors like higher compensation or pushed away by internal issues like stagnant career growth, regardless of how satisfied they are with their daily schedules.
+:::
+
+```{r}
+# Frequency and percentage distribution
+ 
+ wlb_dist <- hr_perf_dta %>%
+   filter(!is.na(work_life_balance), !is.na(bi_attrition)) %>%   # remove NA rows
+   group_by(bi_attrition, work_life_balance) %>%
+   summarise(n = n(), .groups = "drop") %>%
+   group_by(bi_attrition) %>%
+   mutate(percentage = n / sum(n) * 100)
+ 
+ # View distribution table
+ wlb_dist
+```
+
+```{r}
+#------------------------------------------------------------
+ # 2. Visualization: Percentage distribution by attrition
+ #------------------------------------------------------------
+ 
+ ggplot(
+   wlb_dist,
+   aes(
+     x = factor(work_life_balance),
+     y = percentage,
+     fill = factor(bi_attrition)
+   )
+ ) +
+   geom_col(position = "dodge", alpha = 0.7) +
+   labs(
+     title = "Work-Life Balance Distribution by Attrition Status",
+     x = "Work-Life Balance Rating",
+     y = "Percentage of Employees",
+     fill = "Attrition Status"
+   ) +
+   scale_fill_manual(
+     values = c("0" = "steelblue", "1" = "tomato"),
+     labels = c("Stayed", "Left")
+   ) +
+   theme_minimal()
+ 
+```
+
+::: callout-note
+## COMPARISON OF WORK-LIFE BALANCE BY ATTRITION
+
+The boxplot confirms that there is no statistically significant difference in work-life balance ratings between employees who stayed and those who left, as both groups exhibit identical medians, quartiles, and overall ranges. Both cohorts show a median rating of 3, with the middle 50% of employees (the interquartile range) falling strictly between ratings of 2 and 4, and the full spread extending from the minimum to the maximum possible scores. This visual overlap reinforces the conclusion that work-life balance is a non-discriminating factor in this dataset; since the distribution of ratings for those who departed is indistinguishable from those who remained, the root causes of attrition must lie in other dimensions of the employee experience that are not captured by this specific metric.
+:::
+
+```{r}
+#------------------------------------------------------------
+ # 3. Visualization: Boxplot comparison
+ #------------------------------------------------------------
+ 
+ ggplot(
+   hr_perf_dta,
+   aes(
+     x = factor(bi_attrition),
+     y = work_life_balance,
+     fill = factor(bi_attrition)
+   )
+ ) +
+   geom_boxplot(alpha = 0.7) +
+   labs(
+     title = "Work-Life Balance by Attrition Status",
+     x = "Attrition Status",
+     y = "Work-Life Balance Rating",
+     fill = "Attrition Status"
+   ) +
+   scale_fill_manual(
+     values = c("0" = "steelblue", "1" = "tomato"),
+     labels = c("Stayed", "Left")
+   ) +
+   theme_minimal()
+```
+
+::: callout-note
+## Logistic Regression Analysis
+
+The logistic regression analysis identifies salary and overtime work as the primary determinants of employee attrition. Salary has a negative and highly statistically significant effect on the likelihood of leaving the organization, indicating that higher-paid employees are less likely to experience attrition. This finding aligns with economic theory, as increased compensation raises the opportunity cost of leaving employment. Although the coefficient on salary is small in magnitude, its effect is economically meaningful when considering cumulative income differences across employees.
+
+Overtime work shows a strong positive and statistically significant relationship with attrition, suggesting that employees required to work overtime are substantially more likely to leave the company. In contrast, work-life balance does not exhibit a statistically significant effect once salary and overtime are controlled for, implying that its influence may operate indirectly through workload intensity. Overall, the results suggest that effective retention strategies should prioritize competitive compensation and the management of overtime demands to reduce employee turnover.
+
+This result suggests that retention issues are driven by job design rather than employee performance.
+:::
+
+```{r}
+#------------------------------------------------------------
+ # 4. Logistic regression (FINAL MODEL)
+ #    Attrition explained by work-life balance,
+ #    controlling for salary and overtime
+ #------------------------------------------------------------
+ 
+ wlb_attrition_model <- glm(
+   bi_attrition ~ work_life_balance + salary + over_time,
+   data = hr_perf_dta,
+   family = binomial
+ )
+ 
+ # Model summary
+ summary(wlb_attrition_model)
+```
+
+```{r}
+#------------------------------------------------------------
+ # 5. Odds ratios with confidence intervals
+ #------------------------------------------------------------
+ 
+ library(broom)
+ 
+ wlb_odds_ratios <- tidy(
+   wlb_attrition_model,
+   exponentiate = TRUE,
+   conf.int = TRUE
+ ) %>%
+   rename(
+     Odds_Ratio = estimate,
+     CI_Lower = conf.low,
+     CI_Upper = conf.high,
+     p_value = p.value
+   )
+ 
+ # View regression table
+ wlb_odds_ratios#------------------------------------------------------------
+ # 5. Odds ratios with confidence intervals
+ #------------------------------------------------------------
+ 
+ library(broom)
+ 
+ wlb_odds_ratios <- tidy(
+   wlb_attrition_model,
+   exponentiate = TRUE,
+   conf.int = TRUE
+ ) %>%
+   rename(
+     Odds_Ratio = estimate,
+     CI_Lower = conf.low,
+     CI_Upper = conf.high,
+     p_value = p.value
+   )
+ 
+ # View regression table
+ wlb_odds_ratios
+```
+
+```{r}
+#------------------------------------------------------------
+ # 6. Visualization: Logistic regression curve
+ #------------------------------------------------------------
+ 
+ 
+ ggplot(
+   hr_perf_dta,
+   aes(x = work_life_balance, y = bi_attrition)
+ ) +
+   geom_smooth(
+     method = "glm",
+     method.args = list(family = "binomial"),
+     se = TRUE,
+     linewidth = 0.9,
+     color = "black",
+     fill = "grey80"
+   ) +
+   scale_y_continuous(
+     breaks = c(0, 0.5, 1),
+     labels = scales::percent_format(accuracy = 1)
+   ) +
+   labs(
+     title = "Work-Life Balance and Probability of Employee Attrition",
+     x = "Work-Life Balance Rating",
+     y = "Predicted Probability of Attrition"
+   ) +
+   theme_minimal(base_size = 12) +
+   theme(
+     plot.title = element_text(face = "bold", hjust = 0.5),
+     panel.grid.minor = element_blank(),
+     panel.grid.major.x = element_blank()
+   )
+```
